@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>타자 연습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#FBFAF6;
+    --paper-2:#F4F1E8;
+    --ink:#22201C;
+    --muted:#6B665C;
+    --faint:#A8A296;
+    --rule:#E4E0D4;
+    --accent:#B87A34;
+    --accent-soft:#F0E4D0;
+    --ok:#3E7C4F;
+    --bad:#C0433A;
+    --bad-soft:#F6E3E1;
+    --serif:'Gowun Batang', Georgia, serif;
+    --sans:'IBM Plex Sans KR', system-ui, sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    padding:2.5rem 1.25rem 4rem;
+  }
+  .wrap{ max-width:760px; margin:0 auto; }
+
+  header{ margin-bottom:2rem; }
+  h1{
+    font-family:var(--serif); font-weight:700;
+    font-size:clamp(2rem, 6vw, 2.9rem); line-height:1.1;
+    margin:0 0 0.5rem; letter-spacing:-0.01em;
+  }
+  .lede{ color:var(--muted); font-size:15px; margin:0; max-width:70ch; }
+
+  .progress-track{ height:3px; background:var(--rule); border-radius:2px; margin:1.4rem 0 0; overflow:hidden; }
+  .progress-fill{ height:100%; width:0; background:var(--accent); transition:width .18s ease; }
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    border-radius:14px;
+    padding:1.5rem;
+  }
+  section + section{ margin-top:1.4rem; }
+
+  label.field-label{ display:block; font-size:13px; font-weight:600; color:var(--muted); margin:0 0 0.5rem; }
+  textarea#source{
+    width:100%; height:150px; resize:none; overflow-y:auto;
+    font-family:var(--serif); font-size:17px; line-height:1.8; color:var(--ink);
+    background:var(--paper-2); border:1px solid var(--rule); border-radius:10px;
+    padding:0.9rem 1rem;
+  }
+  textarea#source:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+  .row{ display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-top:1rem; }
+  .row.between{ justify-content:space-between; }
+  .samples{ display:flex; gap:0.4rem; flex-wrap:wrap; }
+  .chip{
+    font-family:var(--sans); font-size:12.5px; color:var(--muted);
+    background:transparent; border:1px solid var(--rule); border-radius:999px;
+    padding:0.35rem 0.8rem; cursor:pointer; transition:all .15s ease;
+  }
+  .chip:hover{ border-color:var(--accent); color:var(--accent); }
+
+  button.primary{
+    font-family:var(--sans); font-size:15px; font-weight:600; color:var(--paper);
+    background:var(--ink); border:none; border-radius:10px;
+    padding:0.7rem 1.4rem; cursor:pointer; transition:transform .1s ease, background .15s ease;
+  }
+  button.primary:hover{ background:#000; }
+  button.primary:active{ transform:scale(.98); }
+  button.ghost{
+    font-family:var(--sans); font-size:14px; font-weight:500; color:var(--ink);
+    background:transparent; border:1px solid var(--rule); border-radius:10px;
+    padding:0.6rem 1.1rem; cursor:pointer; transition:all .15s ease;
+  }
+  button.ghost:hover{ border-color:var(--accent); color:var(--accent); }
+  button.ghost.danger:hover{ border-color:var(--bad); color:var(--bad); }
+  button:disabled{ opacity:0.45; cursor:not-allowed; }
+  button.ghost:disabled:hover{ border-color:var(--rule); color:var(--ink); }
+
+  .section-title{ font-family:var(--serif); font-size:1.2rem; font-weight:700; margin:0 0 0.2rem; }
+  .section-sub{ font-size:13px; color:var(--faint); margin:0 0 1rem; }
+
+  .block-title{ font-size:13px; font-weight:600; color:var(--muted); margin:1.4rem 0 0.6rem; }
+  .block-title:first-child{ margin-top:0; }
+
+  /* Practice view */
+  #practice{ display:none; }
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:0.75rem; margin-bottom:1.4rem; }
+  .stat .k{ font-size:12px; color:var(--faint); letter-spacing:0.02em; margin-bottom:0.15rem; }
+  .stat .v{ font-family:var(--serif); font-size:1.75rem; font-weight:700; line-height:1; color:var(--ink); }
+  .stat .v small{ font-family:var(--sans); font-size:0.75rem; font-weight:500; color:var(--faint); margin-left:2px; }
+
+  .sheet{
+    position:relative; background:var(--paper);
+    border:1px solid var(--rule); border-radius:14px;
+    padding:1.6rem 1.6rem 1.6rem 2.2rem;
+    box-shadow:0 1px 0 var(--rule);
+  }
+  .sheet::before{
+    content:''; position:absolute; top:1.2rem; bottom:1.2rem; left:1.3rem;
+    width:2px; background:var(--accent-soft); border-radius:2px;
+  }
+  .passage{
+    font-family:var(--serif); font-size:20px; line-height:2.05; letter-spacing:0.01em;
+    white-space:pre-wrap; word-break:break-word; color:var(--faint);
+  }
+  #target{ max-height:300px; overflow-y:auto; }
+  #target .ok{ color:var(--ink); }
+  #target .bad{ color:var(--bad); background:var(--bad-soft); border-radius:3px; }
+  #target .cur{ position:relative; }
+  #target .cur::after{
+    content:''; position:absolute; left:-1px; top:0.15em; bottom:0.15em; width:2px;
+    background:var(--accent); animation:blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  textarea#typed{
+    width:100%; margin-top:1.1rem; min-height:200px; resize:none;
+    font-family:var(--serif); font-size:19px; line-height:1.8; color:var(--ink);
+    background:var(--paper-2); border:1px solid var(--rule); border-radius:10px;
+    padding:0.8rem 1rem;
+  }
+  textarea#typed:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+
+  .practice-controls{ display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-top:1.1rem; }
+  .done-msg{ font-size:14px; font-weight:500; }
+  .done-msg.win{ color:var(--ok); }
+  .done-msg.warn{ color:var(--accent); }
+
+  .drill-banner{
+    display:none; align-items:center; gap:0.6rem; margin-bottom:1rem;
+    font-size:13px; color:var(--accent); background:var(--accent-soft);
+    border-radius:10px; padding:0.6rem 0.9rem;
+  }
+
+  .result{
+    display:none; margin-top:1.2rem; padding:1.3rem 1.4rem;
+    background:var(--paper-2); border:1px solid var(--rule); border-radius:12px;
+  }
+  .result h3{ font-family:var(--serif); font-size:1.15rem; margin:0 0 0.8rem; }
+  .result-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:0.75rem; margin-bottom:1.1rem; }
+  .result-grid .k{ font-size:12px; color:var(--faint); }
+  .result-grid .v{ font-family:var(--serif); font-size:1.4rem; font-weight:700; }
+
+  .miss-heatmap{
+    font-family:var(--serif); font-size:19px; line-height:1.95; white-space:pre-wrap; word-break:break-word;
+    color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:10px; padding:0.9rem 1rem;
+  }
+  .miss-heatmap .miss{ color:var(--bad); background:var(--bad-soft); border-radius:3px; padding:0 1px; }
+  .miss-chips{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.6rem; }
+  .miss-chip{
+    display:inline-flex; align-items:baseline; gap:0.35rem;
+    font-family:var(--sans); font-size:14px;
+    background:var(--bad-soft); color:var(--bad); border-radius:8px; padding:0.3rem 0.7rem;
+  }
+  .miss-chip .g{ font-family:var(--serif); font-size:17px; font-weight:700; }
+  .miss-chip .n{ font-size:12px; opacity:0.85; }
+  .miss-empty{ font-size:13px; color:var(--ok); margin-top:0.4rem; }
+
+  /* Chart */
+  .chart-wrap{ background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:0.6rem 0.4rem 0.2rem; }
+  .chart-wrap svg{ display:block; width:100%; height:auto; }
+  .chart-empty{ font-size:13px; color:var(--faint); padding:1.4rem 0.6rem; text-align:center; }
+  .cg-grid{ stroke:var(--rule); stroke-width:1; }
+  .cg-line{ fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .cg-dot{ fill:var(--paper); stroke:var(--accent); stroke-width:2; }
+  .cg-dot-last{ fill:var(--accent); }
+  .cg-label{ fill:var(--faint); font-family:var(--sans); font-size:11px; }
+  .cg-val{ fill:var(--ink); font-family:var(--serif); font-size:12px; font-weight:700; }
+
+  /* Aggregate weak-char drill */
+  .agg-chips{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem; }
+  .agg-chip{
+    display:inline-flex; align-items:baseline; gap:0.35rem;
+    font-family:var(--sans); font-size:14px;
+    background:var(--paper-2); color:var(--muted); border:1px solid var(--rule); border-radius:8px; padding:0.3rem 0.7rem;
+  }
+  .agg-chip .g{ font-family:var(--serif); font-size:17px; font-weight:700; color:var(--ink); }
+  .agg-chip .n{ font-size:12px; }
+  .agg-empty{ font-size:13px; color:var(--faint); margin-bottom:0.9rem; }
+
+  /* History */
+  .hist-stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:0.75rem; margin-bottom:1.1rem; }
+  .hist-stats .k{ font-size:12px; color:var(--faint); }
+  .hist-stats .v{ font-family:var(--serif); font-size:1.5rem; font-weight:700; }
+  .hist-list{ list-style:none; margin:0; padding:0; }
+  .hist-item{
+    display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:0.8rem;
+    padding:0.7rem 0; border-top:1px solid var(--rule);
+  }
+  .hist-item:first-child{ border-top:none; }
+  .hist-when{ font-size:12px; color:var(--faint); white-space:nowrap; }
+  .hist-preview{ font-family:var(--serif); font-size:15px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist-metrics{ font-size:13px; color:var(--muted); white-space:nowrap; text-align:right; }
+  .hist-metrics b{ font-family:var(--serif); color:var(--ink); font-weight:700; }
+  .hist-empty{ font-size:14px; color:var(--faint); padding:0.5rem 0; }
+
+  .visually-hidden{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); border:0; }
+  footer{ margin-top:2.5rem; text-align:center; font-size:12.5px; color:var(--faint); }
+
+  @media (max-width:520px){
+    .stats,.result-grid{ grid-template-columns:repeat(2,1fr); gap:1rem 0.75rem; }
+    .passage{ font-size:20px; }
+    .hist-item{ grid-template-columns:1fr auto; }
+    .hist-when{ grid-column:1 / -1; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+    #target .cur::after{ opacity:1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h2>원고 위에서 또박또박 연습하기</h2>
+    <p class="lede">지문을 직접 넣거나 파일로 불러와 연습하고, 타수 추이와 약점 글자를 확인해 집중 연습하세요.</p>
+    <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="prog"></div></div>
+  </header>
+
+  <!-- Setup -->
+  <section id="setup" class="card">
+    <label class="field-label" for="source">연습할 지문</label>
+    <textarea id="source" placeholder="여기에 연습하고 싶은 문장이나 글을 입력·붙여넣거나, 아래에서 텍스트 파일을 불러오세요."></textarea>
+    <div class="row between">
+      <div class="samples" id="samples"></div>
+      <div>
+        <input type="file" id="fileInput" accept=".txt,text/plain" class="visually-hidden" />
+        <button class="ghost" id="fileBtn">텍스트 파일 불러오기</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:1.2rem;">
+      <button class="primary" id="startBtn">연습 시작</button>
+      <button class="ghost" id="clearBtn">지우기</button>
+    </div>
+  </section>
+
+  <!-- Practice -->
+  <section id="practice">
+    <div class="drill-banner" id="drillBanner"><span>약점 글자 집중 드릴</span></div>
+    <div class="stats">
+      <div class="stat"><div class="k">타수</div><div class="v"><span id="cpm">0</span><small>타/분</small></div></div>
+      <div class="stat"><div class="k">정확도</div><div class="v"><span id="acc">100</span><small>%</small></div></div>
+      <div class="stat"><div class="k">진행</div><div class="v"><span id="pct">0</span><small>%</small></div></div>
+      <div class="stat"><div class="k">시간</div><div class="v"><span id="time">0.0</span><small>초</small></div></div>
+    </div>
+
+    <div class="sheet">
+      <div id="target" class="passage"></div>
+    </div>
+
+    <textarea id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="위 지문을 그대로 입력하세요…"></textarea>
+
+    <div class="practice-controls">
+      <button class="ghost" id="restartBtn">다시 처음부터</button>
+      <button class="ghost" id="editBtn">지문 수정</button>
+      <span class="done-msg" id="doneMsg"></span>
+    </div>
+
+    <div class="result" id="result">
+      <h3>연습 완료</h3>
+      <div class="result-grid">
+        <div><div class="k">평균 타수</div><div class="v"><span id="rCpm">0</span></div></div>
+        <div><div class="k">정확도</div><div class="v"><span id="rAcc">0</span>%</div></div>
+        <div><div class="k">시간</div><div class="v"><span id="rTime">0</span>초</div></div>
+        <div><div class="k">실수 위치</div><div class="v"><span id="rMiss">0</span></div></div>
+      </div>
+
+      <div class="block-title">실수한 위치</div>
+      <div class="miss-heatmap" id="heatmap"></div>
+
+      <div class="block-title">자주 틀린 글자</div>
+      <div class="miss-chips" id="missChips"></div>
+      <div class="miss-empty" id="missEmpty" style="display:none;">틀린 글자 없이 완벽하게 입력했어요.</div>
+    </div>
+  </section>
+
+  <!-- Trend chart -->
+  <section id="trend" class="card">
+    <p class="section-title">타수 추이</p>
+    <p class="section-sub">완료한 연습의 평균 타수 변화입니다.</p>
+    <div class="chart-wrap" id="chartWrap"><div class="chart-empty">연습을 완료하면 추이가 그려집니다.</div></div>
+  </section>
+
+  <!-- Weak-char drill -->
+  <section id="drill" class="card">
+    <p class="section-title">자주 틀리는 글자</p>
+    <p class="section-sub">그동안 자주 틀린 글자를 모아 집중 연습 지문을 만들어 드려요.</p>
+    <div class="agg-chips" id="aggChips"></div>
+    <div class="agg-empty" id="aggEmpty">아직 누적된 오타 데이터가 없습니다. 연습을 몇 번 완료해 보세요.</div>
+    <button class="ghost" id="drillBtn" disabled>이 글자들로 연습하기</button>
+  </section>
+
+  <!-- History -->
+  <section id="history" class="card">
+    <div class="row between" style="margin-top:0; align-items:flex-end;">
+      <div>
+        <p class="section-title">연습 기록</p>
+        <p class="section-sub" style="margin-bottom:0;">이 브라우저에 최근 30회까지 저장됩니다.</p>
+      </div>
+      <button class="ghost danger" id="clearHistBtn">기록 지우기</button>
+    </div>
+    <div class="hist-stats" id="histStats" style="margin-top:1.1rem;">
+      <div><div class="k">연습 횟수</div><div class="v"><span id="hCount">0</span></div></div>
+      <div><div class="k">최고 타수</div><div class="v"><span id="hBest">0</span></div></div>
+      <div><div class="k">평균 정확도</div><div class="v"><span id="hAcc">0</span>%</div></div>
+    </div>
+    <ul class="hist-list" id="histList"></ul>
+  </section>
+
+  <footer>타수는 자모 단위 실제 입력 횟수로 계산됩니다 · 기록은 브라우저에만 저장되며 서버로 전송되지 않습니다</footer>
+</div>
+
+<script>
+(function(){
+  var SAMPLES = [
+    { label:"타자 기본", text:"바른 자세로 앉아 손목에 힘을 빼고 천천히 정확하게 입력하는 연습부터 시작해 보세요." },
+    { label:"속담", text:"가는 말이 고와야 오는 말이 곱다. 티끌 모아 태산. 발 없는 말이 천 리 간다." },
+    { label:"영타 혼합", text:"The quick brown fox jumps over the lazy dog. 빠른 갈색 여우가 게으른 개를 뛰어넘는다." },
+    { label:"숫자·기호", text:"주문 번호 2026-0709번, 합계 46,800원(부가세 포함)을 3일 이내에 결제해 주세요." }
+  ];
+  var HKEY = 'ktp_history_v1';
+  var AKEY = 'ktp_missagg_v1';
+
+  // Hangul jamo stroke counting
+  var CHO_DBL={1:1,4:1,8:1,10:1,13:1};
+  var JUNG_DBL={9:1,10:1,11:1,14:1,15:1,16:1,19:1};
+  var JONG_DBL={2:1,3:1,5:1,6:1,9:1,10:1,11:1,12:1,13:1,14:1,15:1,18:1,20:1};
+  function strokes(ch){
+    var c=ch.charCodeAt(0);
+    if(c>=0xAC00&&c<=0xD7A3){
+      var o=c-0xAC00, jong=o%28, jung=Math.floor(o/28)%21, cho=Math.floor(o/588);
+      var s=(CHO_DBL[cho]?2:1)+(JUNG_DBL[jung]?2:1);
+      if(jong>0) s+=(JONG_DBL[jong]?2:1);
+      return s;
+    }
+    return 1;
+  }
+  function totalStrokes(str){ var t=0; for(var i=0;i<str.length;i++) t+=strokes(str[i]); return t; }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var setup=$('setup'), practice=$('practice');
+  var source=$('source'), typed=$('typed'), targetEl=$('target');
+  var startBtn=$('startBtn'), clearBtn=$('clearBtn'), restartBtn=$('restartBtn'), editBtn=$('editBtn');
+  var fileInput=$('fileInput'), fileBtn=$('fileBtn'), drillBanner=$('drillBanner');
+  var cpmEl=$('cpm'), accEl=$('acc'), pctEl=$('pct'), timeEl=$('time'), progEl=$('prog'), doneMsg=$('doneMsg');
+  var result=$('result'), rCpm=$('rCpm'), rAcc=$('rAcc'), rTime=$('rTime'), rMiss=$('rMiss');
+  var heatmap=$('heatmap'), missChips=$('missChips'), missEmpty=$('missEmpty');
+  var chartWrap=$('chartWrap'), aggChips=$('aggChips'), aggEmpty=$('aggEmpty'), drillBtn=$('drillBtn');
+  var clearHistBtn=$('clearHistBtn'), histList=$('histList');
+  var hCount=$('hCount'), hBest=$('hBest'), hAcc=$('hAcc');
+
+  var target='', started=null, timer=null, finished=false, isDrill=false;
+  var wrongPos=null;
+  var memHistory=null, memAgg=null;
+
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ---- sample chips ----
+  var box=$('samples');
+  SAMPLES.forEach(function(s){
+    var b=document.createElement('button');
+    b.className='chip'; b.type='button'; b.textContent=s.label;
+    b.addEventListener('click', function(){ source.value=s.text; source.focus(); });
+    box.appendChild(b);
+  });
+
+  // ---- file loading ----
+  fileBtn.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){
+    var f=fileInput.files && fileInput.files[0];
+    if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){ source.value=String(r.result||'').replace(/\r\n/g,'\n'); source.focus(); };
+    r.onerror=function(){ alert('파일을 읽지 못했습니다. 다른 텍스트 파일을 선택해 주세요.'); };
+    r.readAsText(f, 'utf-8');
+    fileInput.value='';
+  });
+
+  // ---- rendering target ----
+  function renderTarget(v){
+    var html='';
+    for(var i=0;i<target.length;i++){
+      var cls='';
+      if(i<v.length){ cls = v[i]===target[i] ? 'ok' : 'bad'; }
+      else if(i===v.length){ cls='cur'; }
+      var ch=target[i];
+      if(ch==='\n'){ html+='<span class="'+cls+'">\u21b5</span>\n'; }
+      else{ html+='<span class="'+cls+'">'+esc(ch)+'</span>'; }
+    }
+    targetEl.innerHTML=html;
+
+    // keep the current character within the fixed-height view
+    var curEl=targetEl.querySelector('.cur');
+    if(curEl){
+      var pad=12;
+      var top=curEl.offsetTop, bottom=top+curEl.offsetHeight;
+      var viewTop=targetEl.scrollTop, viewBottom=viewTop+targetEl.clientHeight;
+      if(bottom>viewBottom-pad){ targetEl.scrollTop=bottom-targetEl.clientHeight+pad; }
+      else if(top<viewTop+pad){ targetEl.scrollTop=Math.max(0, top-pad); }
+    }
+  }
+
+  // ---- practice flow ----
+  function begin(text, drill){
+    target = text.replace(/\r\n/g,'\n');
+    if(!target.trim()){ source.focus(); source.style.borderColor='var(--bad)'; return false; }
+    source.style.borderColor='';
+    isDrill = !!drill;
+    finished=false; started=null; wrongPos={};
+    if(timer){ clearInterval(timer); timer=null; }
+    setup.style.display='none'; practice.style.display='block';
+    drillBanner.style.display = isDrill ? 'flex' : 'none';
+    result.style.display='none'; doneMsg.textContent='';
+    typed.value=''; typed.readOnly=false;
+    cpmEl.textContent='0'; accEl.textContent='100'; pctEl.textContent='0'; timeEl.textContent='0.0'; progEl.style.width='0%';
+    renderTarget('');
+    typed.focus({preventScroll:true});
+    window.scrollTo({top:0, behavior:'smooth'});
+    return true;
+  }
+  function start(){ begin(source.value, false); }
+
+  function tick(){
+    if(started===null) return;
+    var sec=(Date.now()-started)/1000;
+    timeEl.textContent=sec.toFixed(1);
+    var v=typed.value;
+    var correct='';
+    for(var i=0;i<v.length && i<target.length;i++){ if(v[i]===target[i]) correct+=target[i]; }
+    var cpm = sec>0 ? Math.round(totalStrokes(correct)/sec*60) : 0;
+    cpmEl.textContent=cpm.toLocaleString();
+  }
+
+  function evaluate(){
+    var v=typed.value.replace(/\r\n/g,'\n');
+    if(started===null && v.length>0){ started=Date.now(); timer=setInterval(tick,120); }
+    renderTarget(v);
+
+    var comp=v.length, correct=0;
+    for(var i=0;i<v.length;i++){
+      if(i<target.length && v[i]===target[i]){ correct++; }
+      else if(i<target.length){ wrongPos[i]=(wrongPos[i]||0)+1; }
+    }
+    var acc = comp>0 ? Math.round(correct/comp*100) : 100;
+    accEl.textContent=acc;
+    var pct = target.length>0 ? Math.round(Math.min(v.length,target.length)/target.length*100) : 0;
+    pctEl.textContent=pct; progEl.style.width=pct+'%';
+
+    if(!finished && v.length>=target.length){ finish(v, acc); }
+  }
+
+  function finish(v, acc){
+    finished=true;
+    if(timer){ clearInterval(timer); timer=null; }
+    tick();
+    var perfect = (v===target);
+    doneMsg.className='done-msg ' + (perfect?'win':'warn');
+    doneMsg.textContent = perfect ? '\u2713 완벽하게 입력했어요!' : '오타가 있어요 — 아래 통계를 확인하세요.';
+
+    var sec=started ? (Date.now()-started)/1000 : 0;
+    var correctStr='';
+    for(var i=0;i<v.length && i<target.length;i++){ if(v[i]===target[i]) correctStr+=target[i]; }
+    var cpm = sec>0 ? Math.round(totalStrokes(correctStr)/sec*60) : 0;
+
+    var missPositions = Object.keys(wrongPos).map(Number).sort(function(a,b){return a-b;});
+    rCpm.textContent=cpm.toLocaleString();
+    rAcc.textContent=acc;
+    rTime.textContent=sec.toFixed(1);
+    rMiss.textContent=missPositions.length;
+
+    renderMistakeStats(missPositions);
+    result.style.display='block';
+    typed.readOnly=true;
+
+    // accumulate weak characters (visible chars only)
+    var agg=getAgg();
+    missPositions.forEach(function(i){
+      var ch=target[i];
+      if(ch===' '||ch==='\n'||ch==='\t') return;
+      agg[ch]=(agg[ch]||0)+1;
+    });
+    setAgg(agg);
+
+    saveRecord({
+      ts: Date.now(), cpm: cpm, acc: acc, time: +sec.toFixed(1),
+      miss: missPositions.length, preview: target.slice(0,40)
+    });
+
+    renderChart();
+    renderAgg();
+    result.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  function renderMistakeStats(missPositions){
+    var html='';
+    for(var i=0;i<target.length;i++){
+      var isMiss = wrongPos[i];
+      var ch=target[i];
+      var inner = ch==='\n' ? '\u21b5' : esc(ch);
+      html += isMiss ? '<span class="miss">'+inner+'</span>' : '<span>'+inner+'</span>';
+      if(ch==='\n') html+='\n';
+    }
+    heatmap.innerHTML = html;
+
+    var byChar={};
+    missPositions.forEach(function(i){
+      var ch=target[i];
+      if(ch==='\n') ch='줄바꿈'; else if(ch===' ') ch='공백';
+      byChar[ch]=(byChar[ch]||0)+1;
+    });
+    var arr=Object.keys(byChar).map(function(k){return {ch:k,n:byChar[k]};});
+    arr.sort(function(a,b){ return b.n-a.n; }); arr=arr.slice(0,8);
+
+    missChips.innerHTML='';
+    if(arr.length===0){ missEmpty.style.display='block'; }
+    else{
+      missEmpty.style.display='none';
+      arr.forEach(function(item){
+        var el=document.createElement('span'); el.className='miss-chip';
+        el.innerHTML='<span class="g">'+esc(item.ch)+'</span><span class="n">'+item.n+'회</span>';
+        missChips.appendChild(el);
+      });
+    }
+  }
+
+  // ---- storage helpers ----
+  function readJSON(k){ try{ var r=localStorage.getItem(k); return r?JSON.parse(r):null; }catch(e){ return null; } }
+  function writeJSON(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+  function getHistory(){ if(memHistory) return memHistory; memHistory=readJSON(HKEY)||[]; return memHistory; }
+  function saveRecord(rec){
+    var list=getHistory(); list.unshift(rec);
+    if(list.length>30) list=list.slice(0,30);
+    memHistory=list; writeJSON(HKEY,list); renderHistory();
+  }
+  function getAgg(){ if(memAgg) return memAgg; memAgg=readJSON(AKEY)||{}; return memAgg; }
+  function setAgg(a){ memAgg=a; writeJSON(AKEY,a); }
+
+  // ---- trend chart (inline SVG) ----
+  function renderChart(){
+    var list=getHistory().slice().reverse(); // chronological
+    if(list.length===0){ chartWrap.innerHTML='<div class="chart-empty">연습을 완료하면 추이가 그려집니다.</div>'; return; }
+    var vals=list.map(function(r){ return r.cpm; });
+
+    var W=680,H=190, padL=40,padR=16,padT=16,padB=26;
+    var iw=W-padL-padR, ih=H-padT-padB;
+    var mx=Math.max.apply(null,vals), mn=Math.min.apply(null,vals);
+    var range=mx-mn;
+    var yMax = range>0 ? mx+range*0.18 : mx+10;
+    var yMin = range>0 ? Math.max(0, mn-range*0.18) : Math.max(0, mn-10);
+    if(yMax===yMin){ yMax=yMin+10; }
+    var n=vals.length;
+    function X(i){ return n===1 ? padL+iw/2 : padL + iw*(i/(n-1)); }
+    function Y(v){ return padT + ih*(1-(v-yMin)/(yMax-yMin)); }
+
+    var svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="타수 추이 그래프" xmlns="http://www.w3.org/2000/svg">';
+    // gridlines + y labels (3 lines)
+    var ticks=[yMin,(yMin+yMax)/2,yMax];
+    ticks.forEach(function(t){
+      var y=Y(t);
+      svg+='<line class="cg-grid" x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'"/>';
+      svg+='<text class="cg-label" x="'+(padL-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end">'+Math.round(t).toLocaleString()+'</text>';
+    });
+    // line
+    var d='';
+    for(var i=0;i<n;i++){ d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(vals[i]).toFixed(1)+' '; }
+    svg+='<path class="cg-line" d="'+d.trim()+'"/>';
+    // dots
+    for(var j=0;j<n;j++){
+      var last=j===n-1;
+      svg+='<circle class="cg-dot'+(last?' cg-dot-last':'')+'" cx="'+X(j).toFixed(1)+'" cy="'+Y(vals[j]).toFixed(1)+'" r="'+(last?4:3)+'"/>';
+    }
+    // last value label
+    var lx=X(n-1), ly=Y(vals[n-1]);
+    var anchor = n===1 ? 'middle' : 'end';
+    svg+='<text class="cg-val" x="'+(lx- (n===1?0:8)).toFixed(1)+'" y="'+(ly-8).toFixed(1)+'" text-anchor="'+anchor+'">'+vals[n-1].toLocaleString()+'</text>';
+    svg+='</svg>';
+    chartWrap.innerHTML=svg;
+  }
+
+  // ---- weak-char aggregate + drill ----
+  function topAgg(limit){
+    var agg=getAgg();
+    var arr=Object.keys(agg).map(function(k){return {ch:k,n:agg[k]};});
+    arr.sort(function(a,b){ return b.n-a.n; });
+    return arr.slice(0, limit||10);
+  }
+  function renderAgg(){
+    var arr=topAgg(10);
+    aggChips.innerHTML='';
+    if(arr.length===0){ aggEmpty.style.display='block'; drillBtn.disabled=true; return; }
+    aggEmpty.style.display='none'; drillBtn.disabled=false;
+    arr.forEach(function(item){
+      var el=document.createElement('span'); el.className='agg-chip';
+      el.innerHTML='<span class="g">'+esc(item.ch)+'</span><span class="n">'+item.n+'회</span>';
+      aggChips.appendChild(el);
+    });
+  }
+  function buildDrill(){
+    var arr=topAgg(8).map(function(x){ return x.ch; });
+    if(arr.length===0) return '';
+    var lines=[];
+    // one focused line per character
+    arr.forEach(function(ch){
+      var rep=[]; for(var k=0;k<6;k++) rep.push(ch);
+      lines.push(rep.join(' '));
+    });
+    // two mixed lines combining all weak characters
+    for(var m=0;m<2;m++){
+      var mixed=arr.concat(arr).slice();
+      for(var i=mixed.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=mixed[i]; mixed[i]=mixed[j]; mixed[j]=t; }
+      lines.push(mixed.join(' '));
+    }
+    return lines.join('\n');
+  }
+  drillBtn.addEventListener('click', function(){
+    var text=buildDrill();
+    if(!text){ return; }
+    begin(text, true);
+  });
+
+  // ---- history render ----
+  function fmtWhen(ts){
+    var d=new Date(ts), now=new Date(), p=function(n){ return (n<10?'0':'')+n; };
+    if(d.toDateString()===now.toDateString()) return '오늘 '+p(d.getHours())+':'+p(d.getMinutes());
+    return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function renderHistory(){
+    var list=getHistory();
+    hCount.textContent=list.length;
+    var best=0, accSum=0;
+    list.forEach(function(r){ if(r.cpm>best) best=r.cpm; accSum+=r.acc; });
+    hBest.textContent=best.toLocaleString();
+    hAcc.textContent=list.length?Math.round(accSum/list.length):0;
+
+    histList.innerHTML='';
+    if(list.length===0){
+      var li=document.createElement('li'); li.className='hist-empty';
+      li.textContent='아직 기록이 없습니다. 연습을 완료하면 여기에 쌓여요.';
+      histList.appendChild(li); return;
+    }
+    list.forEach(function(r){
+      var li=document.createElement('li'); li.className='hist-item';
+      var pv = r.preview + (r.preview.length>=40 ? '…' : '');
+      li.innerHTML =
+        '<span class="hist-when">'+fmtWhen(r.ts)+'</span>' +
+        '<span class="hist-preview">'+esc(pv)+'</span>' +
+        '<span class="hist-metrics"><b>'+r.cpm.toLocaleString()+'</b> 타/분 · <b>'+r.acc+'</b>% · 실수 '+r.miss+'</span>';
+      histList.appendChild(li);
+    });
+  }
+
+  clearHistBtn.addEventListener('click', function(){
+    if(!confirm('저장된 연습 기록과 오타 통계를 모두 지울까요? 되돌릴 수 없습니다.')) return;
+    memHistory=[]; memAgg={}; writeJSON(HKEY,[]); writeJSON(AKEY,{});
+    renderHistory(); renderChart(); renderAgg();
+  });
+
+  // ---- wiring ----
+  typed.addEventListener('input', evaluate);
+  startBtn.addEventListener('click', start);
+  clearBtn.addEventListener('click', function(){ source.value=''; source.focus(); });
+  restartBtn.addEventListener('click', function(){ begin(target, isDrill); });
+  editBtn.addEventListener('click', function(){
+    practice.style.display='none'; setup.style.display='block';
+    if(timer){ clearInterval(timer); timer=null; }
+    source.focus(); setup.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  source.addEventListener('keydown', function(e){
+    if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ e.preventDefault(); start(); }
+  });
+
+  renderHistory(); renderChart(); renderAgg();
+})();
+</script>
+</body>
+</html>
